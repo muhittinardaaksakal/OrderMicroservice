@@ -1,0 +1,162 @@
+### Service Communication Test Endpoints
+### Order Service running on http://localhost:5232
+### Tour Service running on http://localhost:5224
+
+@orderServiceUrl = http://localhost:5232
+@tourServiceUrl = http://localhost:5224
+
+### ===== REAL TOUR PRODUCT IDs FROM YOUR TOUR SERVICE =====
+### Tested and working tour product ID: 30f04812-4904-4478-8213-7a46849bb03b
+### Cappadocia Adventure Tour Product: 30f04812-4904-4478-8213-7a46849bb03b
+
+### 1. Order Service'den Tour Service'e event gönder
+POST {{orderServiceUrl}}/api/ServiceCommunication/send-order-event
+Content-Type: application/json
+
+{
+  "orderId": "{{$guid}}",
+  "tourProductId": "30f04812-4904-4478-8213-7a46849bb03b",
+  "status": "Pending",
+  "totalAmount": 1299.99,
+  "currency": "EUR",
+  "notes": "Cappadocia Adventure Tour booking"
+}
+
+
+### 2. Tour Service'den Order Service'e "updated" event simüle et
+POST {{orderServiceUrl}}/api/ServiceCommunication/simulate-tour-event
+Content-Type: application/json
+
+{
+  "eventType": "updated",
+  "tourProductId": "30f04812-4904-4478-8213-7a46849bb03b",
+  "startDate": "2025-06-15T00:00:00Z",
+  "endDate": "2025-06-20T00:00:00Z",
+  "adultLimit": 20,
+  "childLimit": 5,
+  "isActive": true,
+  "price": 1299.99,
+  "currency": "EUR"
+}
+
+### 3. Tour Service'den Order Service'e "deleted" event simüle et
+POST {{orderServiceUrl}}/api/ServiceCommunication/simulate-tour-event
+Content-Type: application/json
+
+{
+  "eventType": "deleted",
+  "tourProductId": "30f04812-4904-4478-8213-7a46849bb03b"
+}
+
+### 4. HTTP ile Tour Service'den tour product bilgisi al (WORKING TOUR PRODUCT ID)
+GET {{orderServiceUrl}}/api/ServiceCommunication/tour-product/30f04812-4904-4478-8213-7a46849bb03b
+
+### 4b. WRONG - Tour ID kullanma (bu 404 verecek)
+GET {{orderServiceUrl}}/api/ServiceCommunication/tour-product/037f4279-ceba-458c-9cb4-00505a41634c
+
+### 5. Tour product'ın müsait olup olmadığını kontrol et
+GET {{orderServiceUrl}}/api/ServiceCommunication/tour-product/30f04812-4904-4478-8213-7a46849bb03b/availability?paxCount=2
+
+### 6. Tour product fiyatını al
+GET {{orderServiceUrl}}/api/ServiceCommunication/tour-product/30f04812-4904-4478-8213-7a46849bb03b/price
+
+### 7. RabbitMQ mesaj tüketimini başlat
+POST {{orderServiceUrl}}/api/ServiceCommunication/start-consuming
+
+### 8. Gerçek Order oluştur - WORKING TOUR PRODUCT
+POST {{orderServiceUrl}}/api/Orders
+Content-Type: application/json
+
+{
+  "tourProductId": "30f04812-4904-4478-8213-7a46849bb03b",
+  "totalAmount": 1299.99,
+  "currency": "EUR",
+  "notes": "Cappadocia Adventure Tour booking"
+}
+
+### 8b. Test Order oluştur - Eski ID (bu başarısız olacak)
+POST {{orderServiceUrl}}/api/Orders
+Content-Type: application/json
+
+{
+  "tourProductId": "0e430620-d196-4397-bece-6f3bbf80a2d4",
+  "totalAmount": 1500.00,
+  "currency": "EUR",
+  "notes": "This should fail - tour product not found"
+}
+
+### 9. Order'a passenger ekle (ORDER_ID'yi yukarıdaki response'dan al)
+POST {{orderServiceUrl}}/api/Orders/REPLACE_WITH_ORDER_ID/pax
+Content-Type: application/json
+
+{
+  "name": "John Doe",
+  "email": "john.doe@example.com"
+}
+
+### 10. Order'a ikinci passenger ekle
+POST {{orderServiceUrl}}/api/Orders/REPLACE_WITH_ORDER_ID/pax
+Content-Type: application/json
+
+{
+  "name": "Jane Doe",
+  "email": "jane.doe@example.com"
+}
+
+### 11. Order'ı onayla
+POST {{orderServiceUrl}}/api/Orders/REPLACE_WITH_ORDER_ID/confirm
+Content-Type: application/json
+
+{
+  "paxCount": 2
+}
+
+### 12. Tüm order'ları listele
+GET {{orderServiceUrl}}/api/Orders
+
+### 13. Belirli bir order'ı getir
+GET {{orderServiceUrl}}/api/Orders/REPLACE_WITH_ORDER_ID
+
+### 14. Order'ı iptal et
+POST {{orderServiceUrl}}/api/Orders/REPLACE_WITH_ORDER_ID/cancel
+Content-Type: application/json
+
+{
+  "reason": "Customer requested cancellation"
+}
+
+### ===== TOUR SERVICE DIRECT INTEGRATION =====
+
+### 15. Tour Service'den direkt tour listesi al
+GET {{tourServiceUrl}}/tours
+
+### 16. Tour Service'den belirli tour bilgisi al
+GET {{tourServiceUrl}}/tours/ae370fb8-007d-4671-904d-b61a8305b5f9
+
+### 17. Tour Service'den tour product bilgisi al (DIRECT)
+GET {{tourServiceUrl}}/tour-products/30f04812-4904-4478-8213-7a46849bb03b
+
+### 18. Tour Service'den tour product fiyatı al (DIRECT)
+GET {{tourServiceUrl}}/tour-products/30f04812-4904-4478-8213-7a46849bb03b/price
+
+### 19. Tour Service'e yeni tour oluştur
+POST {{tourServiceUrl}}/tours
+Content-Type: application/json
+
+{
+  "name": "Pamukkale Natural Wonders"
+}
+
+### 20. Tour Service'e tour product ekle
+POST {{tourServiceUrl}}/tours/products
+Content-Type: application/json
+
+{
+  "tourId": "ae370fb8-007d-4671-904d-b61a8305b5f9",
+  "start": "2025-08-01",
+  "end": "2025-08-05",
+  "adultLimit": 15,
+  "childLimit": 3,
+  "amount": 899.99,
+  "currency": "EUR"
+}
